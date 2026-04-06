@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>جمع بيانات الكتابة اليدوية — الجزائر</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Tahoma, Arial, sans-serif; background: #f4f5f7; color: #1a1a1a; direction: rtl; }
+  .app { max-width: 720px; margin: 0 auto; padding: 1rem; }
+
+  .header { text-align: center; padding: 1.5rem 0 1rem; }
+  .header h1 { font-size: 22px; font-weight: 600; color: #1a1a1a; margin-bottom: 4px; }
+  .header p { font-size: 13px; color: #666; }
+
+  .section { background: #fff; border: 1px solid #e0e0e0; border-radius: 12px; padding: 1rem 1.25rem; margin-bottom: 1rem; }
+  .section-title { font-size: 13px; font-weight: 600; color: #555; margin-bottom: 12px; border-bottom: 1px solid #f0f0f0; padding-bottom: 8px; }
+
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .form-group { display: flex; flex-direction: column; gap: 5px; }
+  .form-group label { font-size: 12px; color: #666; font-weight: 500; }
+  select, input[type=text] {
+    width: 100%; padding: 8px 10px; font-size: 13px;
+    border: 1px solid #ddd; border-radius: 8px;
+    background: #fafafa; color: #1a1a1a;
+    font-family: inherit;
+  }
+  select:focus, input:focus { outline: none; border-color: #185FA5; }
+
+  .task-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .task-btn {
+    font-size: 12px; padding: 5px 14px;
+    border: 1px solid #ddd; border-radius: 20px;
+    background: #fafafa; color: #555; cursor: pointer;
+    font-family: inherit; transition: all 0.15s;
+  }
+  .task-btn:hover { border-color: #185FA5; color: #185FA5; }
+  .task-btn.active { background: #185FA5; color: #fff; border-color: #185FA5; }
+
+  .task-text {
+    font-size: 15px; font-weight: 600; color: #1a1a1a;
+    text-align: right; direction: rtl;
+    padding: 10px 12px; background: #f0f6ff;
+    border-radius: 8px; margin-bottom: 10px;
+    line-height: 1.9; border-right: 3px solid #185FA5;
+  }
+
+  .canvas-wrap {
+    position: relative; border: 1.5px solid #ccc;
+    border-radius: 10px; background: #fff;
+    overflow: hidden; touch-action: none; cursor: crosshair;
+  }
+  canvas { display: block; width: 100%; }
+  .canvas-hint {
+    position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 14px; color: #bbb; pointer-events: none;
+    text-align: center; line-height: 1.8;
+  }
+
+  .controls { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .btn {
+    font-size: 13px; padding: 8px 18px;
+    border: 1px solid #ddd; border-radius: 8px;
+    background: #fff; color: #1a1a1a;
+    cursor: pointer; font-family: inherit;
+    transition: all 0.15s;
+  }
+  .btn:hover { background: #f0f0f0; }
+  .btn-primary { background: #185FA5; color: #fff; border-color: #185FA5; }
+  .btn-primary:hover { background: #0f4a85; }
+  .btn-danger { color: #A32D2D; border-color: #e0a0a0; }
+  .btn-danger:hover { background: #fff5f5; }
+  .btn-green { background: #3B6D11; color: #fff; border-color: #3B6D11; }
+  .btn-green:hover { background: #2a5009; }
+
+  .msg {
+    font-size: 12px; padding: 7px 12px;
+    border-radius: 8px; margin-top: 8px;
+    display: none; font-weight: 500;
+  }
+  .msg.ok { background: #EAF3DE; color: #3B6D11; display: block; }
+  .msg.err { background: #FCEBEB; color: #A32D2D; display: block; }
+
+  .stats-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .stat {
+    background: #f4f5f7; border-radius: 8px;
+    padding: 7px 12px; font-size: 12px; color: #666;
+    flex: 1; min-width: 70px; text-align: center;
+  }
+  .stat strong { display: block; font-size: 18px; font-weight: 600; color: #1a1a1a; }
+
+  .speed-bar { height: 5px; background: #eee; border-radius: 3px; margin-top: 10px; }
+  .speed-fill { height: 5px; background: #185FA5; border-radius: 3px; width: 0%; transition: width 0.2s; }
+  .speed-label { font-size: 11px; color: #999; margin-bottom: 3px; }
+
+  .table-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .count-badge { background: #185FA5; color: #fff; font-size: 11px; padding: 2px 10px; border-radius: 12px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  thead th { text-align: right; padding: 7px 8px; color: #666; border-bottom: 1px solid #eee; font-weight: 600; font-size: 11px; }
+  tbody td { padding: 7px 8px; border-bottom: 1px solid #f5f5f5; color: #1a1a1a; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr:hover { background: #fafafa; }
+  .badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 10px; background: #E6F1FB; color: #185FA5; font-weight: 500; }
+
+  .empty { text-align: center; color: #aaa; font-size: 13px; padding: 2rem; }
+
+  .csv-box { margin-top: 12px; display: none; }
+  .csv-box label { font-size: 12px; color: #666; display: block; margin-bottom: 6px; }
+  .csv-box textarea {
+    width: 100%; height: 120px; font-size: 11px;
+    font-family: 'Courier New', monospace;
+    border: 1px solid #ddd; border-radius: 8px;
+    padding: 8px; background: #fafafa;
+    color: #333; resize: vertical; direction: ltr;
+  }
+
+  .footer { text-align: center; font-size: 11px; color: #bbb; padding: 1rem 0 2rem; }
+
+  @media (max-width: 480px) {
+    .form-row { grid-template-columns: 1fr; }
+    .stats-row .stat { min-width: 60px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="header">
+    <h1>✏ جمع بيانات الكتابة اليدوية</h1>
+    <p>مشروع بحثي تعليمي · البيئة الجزائرية · مجاني بالكامل</p>
+  </div>
+
+  <!-- بيانات التلميذ -->
+  <div class="section">
+    <div class="section-title">بيانات التلميذ</div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>المستوى الدراسي</label>
+        <select id="grade">
+          <option value="">— اختر —</option>
+          <option value="1">السنة 1 ابتدائي</option>
+          <option value="2">السنة 2 ابتدائي</option>
+          <option value="3">السنة 3 ابتدائي</option>
+          <option value="4">السنة 4 ابتدائي</option>
+          <option value="5">السنة 5 ابتدائي</option>
+          <option value="6">السنة 1 متوسط</option>
+          <option value="7">السنة 2 متوسط</option>
+          <option value="8">السنة 3 متوسط</option>
+          <option value="9">السنة 4 متوسط</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>الجنس</label>
+        <select id="gender">
+          <option value="">— اختر —</option>
+          <option value="M">ذكر</option>
+          <option value="F">أنثى</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>رمز التلميذ (مجهول الهوية)</label>
+        <input type="text" id="student-id" placeholder="مثال: S001">
+      </div>
+      <div class="form-group">
+        <label>اليد المستخدمة للكتابة</label>
+        <select id="hand">
+          <option value="R">يمنى</option>
+          <option value="L">يسرى</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- لوحة الكتابة -->
+  <div class="section">
+    <div class="section-title">تمرين الكتابة</div>
+    <div class="task-bar">
+      <button class="task-btn active" id="tb0">كلمات عربية</button>
+      <button class="task-btn" id="tb1">جملة عربية</button>
+      <button class="task-btn" id="tb2">أرقام</button>
+      <button class="task-btn" id="tb3">فرنسية</button>
+    </div>
+    <div class="task-text" id="task-display">اكتب: بِسْمِ اللهِ الرَّحْمَنِ الرَّحِيم</div>
+    <div class="canvas-wrap">
+      <canvas id="canvas" height="200"></canvas>
+      <div class="canvas-hint" id="hint">✏ اكتب هنا بإصبعك أو الماوس</div>
+    </div>
+    <div class="controls">
+      <button class="btn btn-primary" id="save-btn">💾 حفظ التمرين</button>
+      <button class="btn btn-danger" id="clear-btn">🗑 مسح اللوحة</button>
+    </div>
+    <div class="msg" id="msg"></div>
+    <div class="stats-row">
+      <div class="stat"><strong id="s-pts">0</strong>نقطة</div>
+      <div class="stat"><strong id="s-str">0</strong>ضربة قلم</div>
+      <div class="stat"><strong id="s-dur">0s</strong>المدة</div>
+      <div class="stat"><strong id="s-spd">0</strong>سرعة وسطية</div>
+    </div>
+    <div style="margin-top:10px;">
+      <div class="speed-label">مؤشر السرعة اللحظية</div>
+      <div class="speed-bar"><div class="speed-fill" id="speed-fill"></div></div>
+    </div>
+  </div>
+
+  <!-- جدول البيانات -->
+  <div class="section">
+    <div class="table-header">
+      <span class="section-title" style="margin-bottom:0; border:none; padding:0;">البيانات المجمّعة</span>
+      <span class="count-badge" id="count-badge">0 تمرين</span>
+    </div>
+    <div id="table-wrap"><div class="empty">لم يُحفظ أي تمرين بعد</div></div>
+
+    <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;">
+      <button class="btn btn-green" id="export-btn">📥 تصدير CSV</button>
+      <button class="btn btn-danger" id="clear-all-btn">🗑 مسح كل البيانات</button>
+    </div>
+
+    <div class="csv-box" id="csv-box">
+      <label>انسخ النص التالي واحفظه في ملف باسم <strong>data.csv</strong></label>
+      <textarea id="csv-text" readonly></textarea>
+    </div>
+  </div>
+
+  <div class="footer">
+    تطبيق بحثي مجاني · يعمل بدون إنترنت · البيانات محفوظة محلياً على الجهاز
+  </div>
+
+</div>
+
+<script>
+(function(){
+  const tasks = [
+    'اكتب: بِسْمِ اللهِ الرَّحْمَنِ الرَّحِيم',
+    'اكتب: ذهب الطالب إلى المدرسة مبكراً',
+    'اكتب الأرقام: 1  2  3  4  5  6  7  8  9',
+    "Écris: Le soleil brille sur l'Algérie"
+  ];
+  const taskLabels = ['كلمات','جملة','أرقام','فرنسية'];
+  let currentTask = 0;
+  let strokes = [];
+  let currentStroke = [];
+  let isDrawing = false;
+  let startTime = null;
+  let lastPoint = null;
+  let lastSpeed = 0;
+
+  // تحميل البيانات من localStorage
+  let sessions = [];
+  try { sessions = JSON.parse(localStorage.getItem('hw_sessions') || '[]'); } catch(e) { sessions = []; }
+
+  // --- Canvas setup ---
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+
+  function resizeCanvas() {
+    const w = canvas.parentElement.clientWidth;
+    canvas.width = w;
+    canvas.height = 200;
+    ctx.strokeStyle = '#185FA5';
+    ctx.lineWidth = 2.5;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+  }
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+
+  function getPos(e) {
+    const r = canvas.getBoundingClientRect();
+    const sx = canvas.width / r.width;
+    const sy = canvas.height / r.height;
+    if (e.touches && e.touches.length > 0) {
+      return { x: (e.touches[0].clientX - r.left) * sx, y: (e.touches[0].clientY - r.top) * sy };
+    }
+    return { x: (e.clientX - r.left) * sx, y: (e.clientY - r.top) * sy };
+  }
+
+  function onStart(e) {
+    e.preventDefault();
+    isDrawing = true;
+    document.getElementById('hint').style.display = 'none';
+    if (!startTime) startTime = Date.now();
+    const p = getPos(e);
+    currentStroke = [{ x: Math.round(p.x), y: Math.round(p.y), t: Date.now() - startTime }];
+    lastPoint = p;
+    ctx.beginPath();
+    ctx.moveTo(p.x, p.y);
+  }
+
+  function onMove(e) {
+    e.preventDefault();
+    if (!isDrawing) return;
+    const p = getPos(e);
+    const t = Date.now() - startTime;
+    const prev = currentStroke[currentStroke.length - 1];
+    const dx = p.x - lastPoint.x;
+    const dy = p.y - lastPoint.y;
+    const dt = t - prev.t;
+    const dist = Math.sqrt(dx*dx + dy*dy);
+    const spd = dt > 0 ? Math.round(dist / dt * 100) : 0;
+    lastSpeed = spd;
+    currentStroke.push({ x: Math.round(p.x), y: Math.round(p.y), t, spd });
+    ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+    lastPoint = p;
+    updateStats();
+  }
+
+  function onEnd(e) {
+    e.preventDefault();
+    if (!isDrawing) return;
+    isDrawing = false;
+    if (currentStroke.length > 1) strokes.push([...currentStroke]);
+    currentStroke = [];
+    ctx.beginPath();
+    updateStats();
+  }
+
+  canvas.addEventListener('mousedown', onStart);
+  canvas.addEventListener('mousemove', onMove);
+  canvas.addEventListener('mouseup', onEnd);
+  canvas.addEventListener('mouseleave', onEnd);
+  canvas.addEventListener('touchstart', onStart, { passive: false });
+  canvas.addEventListener('touchmove', onMove, { passive: false });
+  canvas.addEventListener('touchend', onEnd, { passive: false });
+
+  function updateStats() {
+    const allPts = strokes.reduce((a,s) => a + s.length, 0) + currentStroke.length;
+    document.getElementById('s-pts').textContent = allPts;
+    document.getElementById('s-str').textContent = strokes.length;
+    const dur = startTime ? Math.round((Date.now() - startTime) / 1000) : 0;
+    document.getElementById('s-dur').textContent = dur + 's';
+    const speeds = strokes.flat().filter(p => p.spd).map(p => p.spd);
+    const avg = speeds.length ? Math.round(speeds.reduce((a,b) => a+b, 0) / speeds.length) : 0;
+    document.getElementById('s-spd').textContent = avg;
+    const pct = Math.min(100, lastSpeed * 2);
+    document.getElementById('speed-fill').style.width = pct + '%';
+  }
+
+  // --- Task buttons ---
+  for (let i = 0; i < 4; i++) {
+    document.getElementById('tb' + i).addEventListener('click', (function(idx){
+      return function() {
+        currentTask = idx;
+        document.getElementById('task-display').textContent = tasks[idx];
+        document.querySelectorAll('.task-btn').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+        doClear();
+      };
+    })(i));
+  }
+
+  function showMsg(text, type) {
+    const el = document.getElementById('msg');
+    el.textContent = text;
+    el.className = 'msg ' + type;
+    setTimeout(() => { el.className = 'msg'; }, 3500);
+  }
+
+  function doClear() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    strokes = [];
+    currentStroke = [];
+    startTime = null;
+    lastSpeed = 0;
+    document.getElementById('hint').style.display = 'block';
+    document.getElementById('speed-fill').style.width = '0%';
+    updateStats();
+  }
+
+  document.getElementById('clear-btn').addEventListener('click', doClear);
+
+  // --- Save ---
+  document.getElementById('save-btn').addEventListener('click', function() {
+    const grade  = document.getElementById('grade').value;
+    const gender = document.getElementById('gender').value;
+    const sid    = document.getElementById('student-id').value.trim();
+    const hand   = document.getElementById('hand').value;
+
+    if (!grade)           { showMsg('يرجى اختيار المستوى الدراسي', 'err'); return; }
+    if (!gender)          { showMsg('يرجى اختيار الجنس', 'err'); return; }
+    if (!sid)             { showMsg('يرجى إدخال رمز التلميذ', 'err'); return; }
+    if (strokes.length === 0) { showMsg('يرجى الكتابة على اللوحة أولاً', 'err'); return; }
+
+    const allPts = strokes.flat();
+    const speeds = allPts.filter(p => p.spd).map(p => p.spd);
+    const avgSpd = speeds.length ? Math.round(speeds.reduce((a,b)=>a+b,0)/speeds.length) : 0;
+    const maxSpd = speeds.length ? Math.round(Math.max(...speeds)) : 0;
+    const minSpd = speeds.length ? Math.round(Math.min(...speeds)) : 0;
+    const dur    = startTime ? Math.round((Date.now()-startTime)/1000) : 0;
+
+    // حساب متوسط طول الضربة
+    const avgStrokeLen = strokes.length
+      ? Math.round(strokes.reduce((a,s) => a + s.length, 0) / strokes.length)
+      : 0;
+
+    const session = {
+      id: sessions.length + 1,
+      date: new Date().toLocaleDateString('ar-DZ'),
+      student: sid,
+      grade: parseInt(grade),
+      gender, hand,
+      task: taskLabels[currentTask],
+      strokes: strokes.length,
+      points: allPts.length,
+      avgStrokeLen,
+      duration: dur,
+      avgSpeed: avgSpd,
+      maxSpeed: maxSpd,
+      minSpeed: minSpd
+    };
+
+    sessions.push(session);
+    try { localStorage.setItem('hw_sessions', JSON.stringify(sessions)); } catch(e) {}
+
+    showMsg('✓ تم حفظ التمرين بنجاح', 'ok');
+    renderTable();
+    doClear();
+  });
+
+  // --- Export CSV ---
+  document.getElementById('export-btn').addEventListener('click', function() {
+    if (sessions.length === 0) { showMsg('لا توجد بيانات للتصدير', 'err'); return; }
+    const header = 'id,date,student,grade,gender,hand,task,strokes,points,avgStrokeLen,duration_s,avgSpeed,maxSpeed,minSpeed';
+    const rows = sessions.map(s =>
+      [s.id, s.date, s.student, s.grade, s.gender, s.hand, s.task,
+       s.strokes, s.points, s.avgStrokeLen, s.duration, s.avgSpeed, s.maxSpeed, s.minSpeed].join(',')
+    );
+    const csv = [header, ...rows].join('\n');
+
+    // محاولة تنزيل مباشر
+    try {
+      const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'handwriting_data_algerie_' + new Date().toISOString().slice(0,10) + '.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch(e) {
+      // fallback: عرض النص للنسخ اليدوي
+      document.getElementById('csv-text').value = csv;
+      document.getElementById('csv-box').style.display = 'block';
+    }
+  });
+
+  // --- Clear all ---
+  document.getElementById('clear-all-btn').addEventListener('click', function() {
+    if (sessions.length === 0) return;
+    if (!confirm('هل أنت متأكد من حذف كل البيانات؟')) return;
+    sessions = [];
+    try { localStorage.removeItem('hw_sessions'); } catch(e) {}
+    document.getElementById('csv-box').style.display = 'none';
+    renderTable();
+    showMsg('تم مسح كل البيانات', 'ok');
+  });
+
+  // --- Render table ---
+  function renderTable() {
+    const wrap = document.getElementById('table-wrap');
+    document.getElementById('count-badge').textContent = sessions.length + ' تمرين';
+    if (sessions.length === 0) {
+      wrap.innerHTML = '<div class="empty">لم يُحفظ أي تمرين بعد</div>';
+      return;
+    }
+    const rows = sessions.slice().reverse().map(s => `
+      <tr>
+        <td>${s.id}</td>
+        <td>${s.student}</td>
+        <td><span class="badge">صف ${s.grade}</span></td>
+        <td>${s.gender === 'M' ? 'ذكر' : 'أنثى'}</td>
+        <td>${s.task}</td>
+        <td>${s.strokes}</td>
+        <td>${s.avgSpeed}</td>
+        <td>${s.duration}s</td>
+      </tr>`).join('');
+    wrap.innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>#</th><th>الرمز</th><th>المستوى</th><th>الجنس</th>
+            <th>التمرين</th><th>ضربات</th><th>سرعة وسطية</th><th>المدة</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>`;
+  }
+
+  // تهيئة أولية
+  renderTable();
+})();
+</script>
+</body>
+</html>
